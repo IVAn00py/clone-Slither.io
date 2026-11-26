@@ -1,14 +1,36 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<<<<<<< HEAD
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>snakearena</title>
+=======
+<meta charset="utf-8">
+<title>Slither — Game Client</title>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#0a0a12; }
+  canvas { display:block; }
+  #ui {
+    position:fixed; top:10px; left:10px; color:#ddd; font-family:monospace;
+    background:rgba(0,0,0,.5); padding:8px 10px; border-radius:6px; font-size:14px;
+    pointer-events:none;
+  }
+  #login {
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#0a0a12; color:#ddd; font-family:monospace; flex-direction:column; gap:10px;
+  }
+  #login input, #login button { padding:8px 10px; font-size:14px; }
+</style>
+</head>
+<body>
+>>>>>>> 34ee1e8 (•Генерация еды на карте (№3))
 
   <style>
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
 
+<<<<<<< HEAD
     body {
       margin: 0;
       overflow: hidden;
@@ -62,6 +84,171 @@
     }
 
     .card input, .card button { width: 100%; }
+=======
+<canvas id="cv"></canvas>
+<div id="ui"></div>
+
+<script>
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const ui = document.getElementById("ui");
+
+let ws = null;
+let myId = null;
+let world = { cx:0, cy:0, r:1200 };
+
+let prevSnapshot = new Map();
+let curSnapshot  = new Map();
+let food = [];
+let snapshotTime = performance.now();
+const INTERP_MS = 1000 / 20;
+
+let turn = 0;
+let boost = false;
+let camX = 0, camY = 0;
+let camZoom = 1.3; // Стартовый зум (приближенный)
+
+const paths = new Map();
+const SEGMENT_SPACING = 6;
+
+const smoothedHeads = new Map();
+
+function startGame() {
+  const url = document.getElementById("url").value.trim();
+  const name = document.getElementById("name").value.trim();
+  const err = document.getElementById("err");
+  if (!name) { err.textContent = "Введите имя"; return; }
+
+  ws = new WebSocket(url);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type:"join", name }));
+    document.getElementById("login").style.display = "none";
+    resize();
+  };
+  ws.onmessage = (ev) => {
+    const data = JSON.parse(ev.data);
+    if (data.type === "welcome") {
+      myId = data.id;
+      world = data.world;
+    } else if (data.type === "state") {
+      prevSnapshot = curSnapshot;
+      curSnapshot = new Map();
+      for (const p of data.p) curSnapshot.set(p.i, p);
+      food = data.f || [];
+      snapshotTime = performance.now();
+    }
+  };
+}
+
+function sendInput() {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type:"input", turn, boost }));
+  }
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  if (e.code === "ArrowLeft"  || e.code === "KeyA") { turn = -1; sendInput(); }
+  if (e.code === "ArrowRight" || e.code === "KeyD") { turn =  1; sendInput(); }
+  if (e.code === "ShiftLeft"  || e.code === "ShiftRight") { boost = true; sendInput(); }
+});
+window.addEventListener("keyup", (e) => {
+  if (e.code === "ArrowLeft"  || e.code === "KeyA") { if(turn===-1){turn=0; sendInput();} }
+  if (e.code === "ArrowRight" || e.code === "KeyD") { if(turn===1){turn=0; sendInput();} }
+  if (e.code === "ShiftLeft"  || e.code === "ShiftRight") { boost = false; sendInput(); }
+});
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function lerpAngle(a, b, t) {
+  let d = b - a;
+  while (d >  Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return a + d * t;
+}
+
+function getInterpolated(id) {
+  const cur = curSnapshot.get(id);
+  if (!cur) return null;
+  const prev = prevSnapshot.get(id) || cur;
+
+  let t = (performance.now() - snapshotTime) / INTERP_MS;
+  if (t > 1) t = 1;
+
+  let targetX = lerp(prev.x, cur.x, t);
+  let targetY = lerp(prev.y, cur.y, t);
+
+  if (!smoothedHeads.has(id)) {
+    smoothedHeads.set(id, { x: targetX, y: targetY, w: cur.w });
+  }
+
+  let smooth = smoothedHeads.get(id);
+  smooth.x = lerp(smooth.x, targetX, 0.2);
+  smooth.y = lerp(smooth.y, targetY, 0.2);
+  smooth.w = lerp(smooth.w, cur.w, 0.1);
+
+  return {
+    id, x: smooth.x, y: smooth.y,
+    a: lerpAngle(prev.a, cur.a, t),
+    n: cur.n, s: cur.s, l: cur.l,
+    w: smooth.w,
+    b: cur.b,
+  };
+}
+
+function resize() {
+  cv.width = window.innerWidth;
+  cv.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+
+setInterval(() => {
+  for (const id of curSnapshot.keys()) {
+    const p = getInterpolated(id);
+    if (!p) continue;
+
+    if (!paths.has(id)) paths.set(id, []);
+    let path = paths.get(id);
+
+    if (path.length === 0) {
+      path.unshift({x: p.x, y: p.y});
+    } else {
+      let dist = Math.hypot(p.x - path[0].x, p.y - path[0].y);
+      if (dist > 2.0) {
+        path.unshift({x: p.x, y: p.y});
+      }
+    }
+
+    let maxPathLen = Math.ceil(p.l) * 3 + 50;
+    if (path.length > maxPathLen) {
+      path.length = maxPathLen;
+    }
+  }
+}, 1000 / 60);
+
+function draw() {
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#0a0a12";
+  ctx.fillRect(0, 0, W, H);
+
+  const me = myId != null ? getInterpolated(myId) : null;
+  if (me) {
+    camX = lerp(camX, me.x, 0.15);
+    camY = lerp(camY, me.y, 0.15);
+
+    // НОВОЕ: Динамический зум камеры
+    // Стартовая ширина 10, максимальная 22.
+    // При ширине 10 -> зум 1.3 (приближено). При ширине 22 -> зум 0.7 (отдалено).
+    // Формула: 1.3 - ((ширина - 10) * 0.05)
+    let targetZoom = 1.3 - ((me.w - 10) * 0.05);
+
+    // Ограничиваем зум, чтобы не было слишком далеко или слишком близко
+    if (targetZoom < 0.7) targetZoom = 0.7;
+    if (targetZoom > 1.5) targetZoom = 1.5;
+
+    // Плавно подтягиваем зум
+    camZoom = lerp(camZoom, targetZoom, 0.05);
+  }
+>>>>>>> 34ee1e8 (•Генерация еды на карте (№3))
 
     button {
       margin-top: 18px;
@@ -69,6 +256,7 @@
       cursor: pointer;
     }
 
+<<<<<<< HEAD
     #play {
       background: #65ccff;
       color: #081526;
@@ -91,12 +279,123 @@
   <div id="menu">
     <form class="card" id="game-form">
       <h1>SNAKE<span>ARENA</span></h1>
+=======
+  // Арена
+  ctx.beginPath();
+  ctx.arc(world.cx, world.cy, world.r, 0, Math.PI * 2);
+  ctx.strokeStyle = "#2a2a4a";
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.fillStyle = "rgba(20,20,40,0.35)";
+  ctx.fill();
+
+  // ЕДА
+  for (const f of food) {
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#f44";
+    ctx.fill();
+    ctx.strokeStyle = "#811";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // ИГРОКИ
+  for (const id of curSnapshot.keys()) {
+    const p = getInterpolated(id);
+    if (!p) continue;
+    const isMe = (id === myId);
+
+    let path = paths.get(id);
+    if (!path || path.length === 0) continue;
+
+    let segmentsToDraw = [path[0]];
+    let targetDist = SEGMENT_SPACING;
+    let currentDist = 0;
+
+    for (let i = 1; i < path.length; i++) {
+      let pt1 = path[i-1];
+      let pt2 = path[i];
+      let d = Math.hypot(pt1.x - pt2.x, pt1.y - pt2.y);
+
+      if (d > 0) {
+        while (currentDist + d >= targetDist) {
+          let leftover = targetDist - currentDist;
+          let ratio = leftover / d;
+          let nx = lerp(pt1.x, pt2.x, ratio);
+          let ny = lerp(pt1.y, pt2.y, ratio);
+          segmentsToDraw.push({x: nx, y: ny});
+          targetDist += SEGMENT_SPACING;
+        }
+        currentDist += d;
+      }
+      if (segmentsToDraw.length >= p.l) break;
+    }
+
+    let baseRadius = p.w;
+
+    let bodyColor = isMe ? "#4af" : "#f74";
+    let outlineColor = isMe ? "#036" : "#710";
+
+    if (p.b) {
+        bodyColor = isMe ? "#8cf" : "#fa6";
+        outlineColor = isMe ? "#048" : "#810";
+    }
+
+    for (let i = segmentsToDraw.length - 1; i >= 1; i--) {
+      ctx.beginPath();
+      ctx.arc(segmentsToDraw[i].x, segmentsToDraw[i].y, baseRadius, 0, Math.PI * 2);
+      ctx.fillStyle = bodyColor;
+      ctx.fill();
+      ctx.strokeStyle = outlineColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Голова
+    ctx.beginPath();
+    ctx.arc(segmentsToDraw[0].x, segmentsToDraw[0].y, baseRadius + 2, 0, Math.PI * 2);
+    ctx.fillStyle = isMe ? "#8cf" : "#fa6";
+    ctx.fill();
+    ctx.strokeStyle = isMe ? "#cff" : "#fcc";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Глазки
+    ctx.beginPath();
+    ctx.moveTo(segmentsToDraw[0].x, segmentsToDraw[0].y);
+    ctx.lineTo(segmentsToDraw[0].x + Math.cos(p.a) * (baseRadius + 6), segmentsToDraw[0].y + Math.sin(p.a) * (baseRadius + 6));
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Никнейм
+    ctx.fillStyle = "#eee";
+    ctx.font = "14px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(p.n, segmentsToDraw[0].x, segmentsToDraw[0].y - baseRadius - 10);
+  }
+>>>>>>> 34ee1e8 (•Генерация еды на карте (№3))
 
       <label for="nickname">Ник игрока</label>
       <input id="nickname" maxlength="20" value="" autocomplete="off">
 
+<<<<<<< HEAD
       <label for="server">Адрес сервера</label>
       <input id="server" type="text" value="" placeholder="ws://localhost:8080" autocomplete="off" spellcheck="false">
+=======
+  if (me) {
+    let boostText = me.b ? "<span style='color: #fa0'>БУСТ АКТИВЕН!</span>" : "Shift — ускорение";
+    ui.innerHTML = `
+      Игрок: ${me.n}<br>
+      <b style="color: #4af; font-size: 18px;">Очки: ${me.s}</b><br>
+      Длина: ${me.l.toFixed(1)}<br>
+      Ширина: ${me.w.toFixed(1)}<br>
+      Зум: ${camZoom.toFixed(2)}x<br>
+      <span style="font-size: 12px">${boostText}</span>
+    `;
+  }
+>>>>>>> 34ee1e8 (•Генерация еды на карте (№3))
 
       <button id="play" type="submit">Играть</button>
     </form>
