@@ -1,90 +1,115 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<<<<<<< HEAD
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>snakearena</title>
-=======
 <meta charset="utf-8">
-<title>Slither — Game Client</title>
+<title>SNAKEARENA — Game Client</title>
 <style>
-  html, body { margin:0; height:100%; overflow:hidden; background:#0a0a12; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#0a0a12; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
   canvas { display:block; }
+
   #ui {
     position:fixed; top:10px; left:10px; color:#ddd; font-family:monospace;
     background:rgba(0,0,0,.5); padding:8px 10px; border-radius:6px; font-size:14px;
-    pointer-events:none;
+    pointer-events:none; z-index: 10;
   }
+
+  /* --- НОВОЕ МЕНЮ --- */
   #login {
-    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
-    background:#0a0a12; color:#ddd; font-family:monospace; flex-direction:column; gap:10px;
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, #151530 0%, #0a0a12 100%);
+    z-index: 20; transition: opacity 0.5s ease;
   }
-  #login input, #login button { padding:8px 10px; font-size:14px; }
+
+  .login-box {
+    background: rgba(20, 20, 40, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(74, 175, 255, 0.2);
+    border-radius: 16px;
+    padding: 40px 50px;
+    display: flex; flex-direction: column; gap: 20px; align-items: center;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(74, 175, 255, 0.1);
+    animation: fadeIn 0.8s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(30px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .login-box h1 {
+    margin: 0 0 10px 0; color: #fff; font-size: 36px; letter-spacing: 3px;
+    text-shadow: 0 0 10px #4af, 0 0 20px #4af, 0 0 40px #4af;
+    font-family: monospace; font-weight: 900;
+  }
+
+  .login-input {
+    width: 280px; padding: 14px 18px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px; color: white; font-size: 16px; font-family: monospace;
+    outline: none; transition: all 0.3s ease;
+  }
+
+  .login-input::placeholder { color: #666; }
+
+  .login-input:focus {
+    border-color: #4af;
+    box-shadow: 0 0 15px rgba(74, 175, 255, 0.4);
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  .login-btn {
+    width: 100%; padding: 16px; font-size: 18px; font-weight: bold;
+    color: #0a0a12; background: linear-gradient(45deg, #00d2ff, #4af);
+    border: none; border-radius: 10px; cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-transform: uppercase; letter-spacing: 2px; font-family: monospace;
+    margin-top: 10px;
+  }
+
+  .login-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(74, 175, 255, 0.4), 0 0 20px rgba(74, 175, 255, 0.6);
+  }
+
+  .login-btn:active { transform: translateY(1px); }
+
+  #err { color: #ff4a4a; font-size: 14px; min-height: 20px; text-align: center; font-family: monospace; }
+
+  /* --- ЭКРАН СМЕРТИ --- */
+  #game-over {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(10, 10, 18, 0.85); backdrop-filter: blur(5px); flex-direction: column; gap: 20px; z-index: 15;
+    color: white; font-family: monospace;
+  }
+  #game-over h1 { margin: 0; font-size: 56px; color: #f74; text-shadow: 0 0 20px #f74; letter-spacing: 5px; }
+  #game-over button {
+    padding: 15px 40px; font-size: 20px; cursor: pointer; font-family: monospace; font-weight: bold;
+    background: #4af; border: none; border-radius: 8px; transition: 0.2s;
+  }
+  #game-over button:hover { background: #8cf; transform: scale(1.05); box-shadow: 0 0 20px #4af; }
 </style>
 </head>
 <body>
->>>>>>> 34ee1e8 (•Генерация еды на карте (№3))
 
-  <style>
-    * { box-sizing: border-box; }
-    [hidden] { display: none !important; }
+<div id="login">
+  <div class="login-box">
+    <h1>SNAKEARENA</h1>
+    <input id="name" class="login-input" placeholder="Введите ваш ник" maxlength="20">
+    <input id="url" class="login-input" value="ws://localhost:8765">
+    <button onclick="startGame()" class="login-btn">Играть</button>
+    <div id="err"></div>
+  </div>
+</div>
 
-<<<<<<< HEAD
-    body {
-      margin: 0;
-      overflow: hidden;
-      background: #0a0a12;
-      color: #ecf6ff;
-      font-family: system-ui, sans-serif;
-    }
+<div id="game-over">
+  <h1>ВЫ ПОГИБЛИ</h1>
+  <div id="final-score" style="font-size: 24px; color: #ddd;">Ваш счёт: 0</div>
+  <button onclick="respawn()">Играть снова</button>
+</div>
 
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100dvh;
-      touch-action: none;
-    }
-
-    #menu {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background: radial-gradient(ellipse at 50% 30%, #183859e8, #050711f5 75%);
-    }
-
-    .card {
-      width: min(100%, 380px);
-      padding: 28px;
-      border: 1px solid #355273;
-      border-radius: 24px;
-      background: #0e1728;
-      text-align: center;
-    }
-
-    h1 { margin: 0 0 24px; }
-    h1 span { color: #65ccff; }
-
-    label {
-      display: block;
-      margin: 14px 0 6px;
-      text-align: left;
-    }
-
-    input, button {
-      min-height: 44px;
-      padding: 10px 14px;
-      border: 1px solid #355273;
-      border-radius: 10px;
-      background: #17263c;
-      color: inherit;
-      font: inherit;
-    }
-
-    .card input, .card button { width: 100%; }
-=======
 <canvas id="cv"></canvas>
 <div id="ui"></div>
 
@@ -92,6 +117,8 @@
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
 const ui = document.getElementById("ui");
+const gameOverScreen = document.getElementById("game-over");
+const finalScore = document.getElementById("final-score");
 
 let ws = null;
 let myId = null;
@@ -106,18 +133,14 @@ const INTERP_MS = 1000 / 20;
 let turn = 0;
 let boost = false;
 let camX = 0, camY = 0;
-let camZoom = 1.3; // Стартовый зум (приближенный)
-
-const paths = new Map();
-const SEGMENT_SPACING = 6;
-
-const smoothedHeads = new Map();
+let camZoom = 1.3;
+let isDead = false;
 
 function startGame() {
   const url = document.getElementById("url").value.trim();
   const name = document.getElementById("name").value.trim();
   const err = document.getElementById("err");
-  if (!name) { err.textContent = "Введите имя"; return; }
+  if (!name) { err.textContent = "Пожалуйста, введите имя!"; return; }
 
   ws = new WebSocket(url);
   ws.onopen = () => {
@@ -136,18 +159,38 @@ function startGame() {
       for (const p of data.p) curSnapshot.set(p.i, p);
       food = data.f || [];
       snapshotTime = performance.now();
+
+      const me = curSnapshot.get(myId);
+      if (me && me.d === 1 && !isDead) {
+        isDead = true;
+        finalScore.textContent = "Ваш счёт: " + me.s;
+        gameOverScreen.style.display = "flex";
+      }
     }
+  };
+  ws.onerror = () => {
+    err.textContent = "Не удалось подключиться к серверу.";
   };
 }
 
-function sendInput() {
+function respawn() {
   if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: "respawn" }));
+    gameOverScreen.style.display = "none";
+    isDead = false;
+    turn = 0;
+    boost = false;
+  }
+}
+
+function sendInput() {
+  if (ws && ws.readyState === WebSocket.OPEN && !isDead) {
     ws.send(JSON.stringify({ type:"input", turn, boost }));
   }
 }
 
 window.addEventListener("keydown", (e) => {
-  if (e.repeat) return;
+  if (e.repeat || isDead) return;
   if (e.code === "ArrowLeft"  || e.code === "KeyA") { turn = -1; sendInput(); }
   if (e.code === "ArrowRight" || e.code === "KeyD") { turn =  1; sendInput(); }
   if (e.code === "ShiftLeft"  || e.code === "ShiftRight") { boost = true; sendInput(); }
@@ -159,41 +202,6 @@ window.addEventListener("keyup", (e) => {
 });
 
 function lerp(a, b, t) { return a + (b - a) * t; }
-function lerpAngle(a, b, t) {
-  let d = b - a;
-  while (d >  Math.PI) d -= 2 * Math.PI;
-  while (d < -Math.PI) d += 2 * Math.PI;
-  return a + d * t;
-}
-
-function getInterpolated(id) {
-  const cur = curSnapshot.get(id);
-  if (!cur) return null;
-  const prev = prevSnapshot.get(id) || cur;
-
-  let t = (performance.now() - snapshotTime) / INTERP_MS;
-  if (t > 1) t = 1;
-
-  let targetX = lerp(prev.x, cur.x, t);
-  let targetY = lerp(prev.y, cur.y, t);
-
-  if (!smoothedHeads.has(id)) {
-    smoothedHeads.set(id, { x: targetX, y: targetY, w: cur.w });
-  }
-
-  let smooth = smoothedHeads.get(id);
-  smooth.x = lerp(smooth.x, targetX, 0.2);
-  smooth.y = lerp(smooth.y, targetY, 0.2);
-  smooth.w = lerp(smooth.w, cur.w, 0.1);
-
-  return {
-    id, x: smooth.x, y: smooth.y,
-    a: lerpAngle(prev.a, cur.a, t),
-    n: cur.n, s: cur.s, l: cur.l,
-    w: smooth.w,
-    b: cur.b,
-  };
-}
 
 function resize() {
   cv.width = window.innerWidth;
@@ -201,85 +209,31 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 
-setInterval(() => {
-  for (const id of curSnapshot.keys()) {
-    const p = getInterpolated(id);
-    if (!p) continue;
-
-    if (!paths.has(id)) paths.set(id, []);
-    let path = paths.get(id);
-
-    if (path.length === 0) {
-      path.unshift({x: p.x, y: p.y});
-    } else {
-      let dist = Math.hypot(p.x - path[0].x, p.y - path[0].y);
-      if (dist > 2.0) {
-        path.unshift({x: p.x, y: p.y});
-      }
-    }
-
-    let maxPathLen = Math.ceil(p.l) * 3 + 50;
-    if (path.length > maxPathLen) {
-      path.length = maxPathLen;
-    }
-  }
-}, 1000 / 60);
-
 function draw() {
   const W = cv.width, H = cv.height;
   ctx.fillStyle = "#0a0a12";
   ctx.fillRect(0, 0, W, H);
 
-  const me = myId != null ? getInterpolated(myId) : null;
-  if (me) {
-    camX = lerp(camX, me.x, 0.15);
-    camY = lerp(camY, me.y, 0.15);
+  let t = (performance.now() - snapshotTime) / INTERP_MS;
+  if (t > 1) t = 1;
+  if (t < 0) t = 0;
 
-    // НОВОЕ: Динамический зум камеры
-    // Стартовая ширина 10, максимальная 22.
-    // При ширине 10 -> зум 1.3 (приближено). При ширине 22 -> зум 0.7 (отдалено).
-    // Формула: 1.3 - ((ширина - 10) * 0.05)
+  const me = curSnapshot.get(myId);
+  if (me && me.sg && me.sg.length > 0 && !isDead) {
+    const head = me.sg[0];
+    camX = lerp(camX, head.x, 0.15);
+    camY = lerp(camY, head.y, 0.15);
+
     let targetZoom = 1.3 - ((me.w - 10) * 0.05);
-
-    // Ограничиваем зум, чтобы не было слишком далеко или слишком близко
     if (targetZoom < 0.7) targetZoom = 0.7;
-    if (targetZoom > 1.5) targetZoom = 1.5;
-
-    // Плавно подтягиваем зум
     camZoom = lerp(camZoom, targetZoom, 0.05);
   }
->>>>>>> 34ee1e8 (•Генерация еды на карте (№3))
 
-    button {
-      margin-top: 18px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+  ctx.save();
+  ctx.translate(W/2, H/2);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-camX, -camY);
 
-<<<<<<< HEAD
-    #play {
-      background: #65ccff;
-      color: #081526;
-    }
-
-    #menu-button {
-      position: fixed;
-      top: max(12px, env(safe-area-inset-top));
-      right: max(12px, env(safe-area-inset-right));
-      margin: 0;
-    }
-  </style>
-</head>
-
-<body>
-  <canvas id="arena" aria-label="Игровая арена"></canvas>
-
-  <button id="menu-button" type="button" aria-label="Открыть меню" hidden>☰</button>
-
-  <div id="menu">
-    <form class="card" id="game-form">
-      <h1>SNAKE<span>ARENA</span></h1>
-=======
   // Арена
   ctx.beginPath();
   ctx.arc(world.cx, world.cy, world.r, 0, Math.PI * 2);
@@ -302,49 +256,40 @@ function draw() {
 
   // ИГРОКИ
   for (const id of curSnapshot.keys()) {
-    const p = getInterpolated(id);
-    if (!p) continue;
+    const cur = curSnapshot.get(id);
+    const prev = prevSnapshot.get(id) || cur;
+
+    if (cur.d === 1) continue;
+    if (!cur.sg || cur.sg.length === 0) continue;
+
     const isMe = (id === myId);
-
-    let path = paths.get(id);
-    if (!path || path.length === 0) continue;
-
-    let segmentsToDraw = [path[0]];
-    let targetDist = SEGMENT_SPACING;
-    let currentDist = 0;
-
-    for (let i = 1; i < path.length; i++) {
-      let pt1 = path[i-1];
-      let pt2 = path[i];
-      let d = Math.hypot(pt1.x - pt2.x, pt1.y - pt2.y);
-
-      if (d > 0) {
-        while (currentDist + d >= targetDist) {
-          let leftover = targetDist - currentDist;
-          let ratio = leftover / d;
-          let nx = lerp(pt1.x, pt2.x, ratio);
-          let ny = lerp(pt1.y, pt2.y, ratio);
-          segmentsToDraw.push({x: nx, y: ny});
-          targetDist += SEGMENT_SPACING;
-        }
-        currentDist += d;
-      }
-      if (segmentsToDraw.length >= p.l) break;
-    }
-
-    let baseRadius = p.w;
+    let baseRadius = cur.w;
 
     let bodyColor = isMe ? "#4af" : "#f74";
     let outlineColor = isMe ? "#036" : "#710";
 
-    if (p.b) {
+    if (cur.b) {
         bodyColor = isMe ? "#8cf" : "#fa6";
         outlineColor = isMe ? "#048" : "#810";
     }
 
-    for (let i = segmentsToDraw.length - 1; i >= 1; i--) {
+    // ИНТЕРПОЛЯЦИЯ СЕГМЕНТОВ
+    let interpolatedSegments = [];
+    for (let i = 0; i < cur.sg.length; i++) {
+        if (prev.sg && i < prev.sg.length) {
+            interpolatedSegments.push({
+                x: lerp(prev.sg[i].x, cur.sg[i].x, t),
+                y: lerp(prev.sg[i].y, cur.sg[i].y, t)
+            });
+        } else {
+            interpolatedSegments.push(cur.sg[i]);
+        }
+    }
+
+    // Тело
+    for (let i = interpolatedSegments.length - 1; i >= 1; i--) {
       ctx.beginPath();
-      ctx.arc(segmentsToDraw[i].x, segmentsToDraw[i].y, baseRadius, 0, Math.PI * 2);
+      ctx.arc(interpolatedSegments[i].x, interpolatedSegments[i].y, baseRadius, 0, Math.PI * 2);
       ctx.fillStyle = bodyColor;
       ctx.fill();
       ctx.strokeStyle = outlineColor;
@@ -353,19 +298,12 @@ function draw() {
     }
 
     // Голова
+    const headSeg = interpolatedSegments[0];
     ctx.beginPath();
-    ctx.arc(segmentsToDraw[0].x, segmentsToDraw[0].y, baseRadius + 2, 0, Math.PI * 2);
+    ctx.arc(headSeg.x, headSeg.y, baseRadius + 2, 0, Math.PI * 2);
     ctx.fillStyle = isMe ? "#8cf" : "#fa6";
     ctx.fill();
     ctx.strokeStyle = isMe ? "#cff" : "#fcc";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Глазки
-    ctx.beginPath();
-    ctx.moveTo(segmentsToDraw[0].x, segmentsToDraw[0].y);
-    ctx.lineTo(segmentsToDraw[0].x + Math.cos(p.a) * (baseRadius + 6), segmentsToDraw[0].y + Math.sin(p.a) * (baseRadius + 6));
-    ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -373,18 +311,13 @@ function draw() {
     ctx.fillStyle = "#eee";
     ctx.font = "14px monospace";
     ctx.textAlign = "center";
-    ctx.fillText(p.n, segmentsToDraw[0].x, segmentsToDraw[0].y - baseRadius - 10);
+    ctx.fillText(cur.n, headSeg.x, headSeg.y - baseRadius - 10);
   }
->>>>>>> 34ee1e8 (•Генерация еды на карте (№3))
 
-      <label for="nickname">Ник игрока</label>
-      <input id="nickname" maxlength="20" value="" autocomplete="off">
+  ctx.restore();
 
-<<<<<<< HEAD
-      <label for="server">Адрес сервера</label>
-      <input id="server" type="text" value="" placeholder="ws://localhost:8080" autocomplete="off" spellcheck="false">
-=======
-  if (me) {
+  // HUD
+  if (me && !isDead) {
     let boostText = me.b ? "<span style='color: #fa0'>БУСТ АКТИВЕН!</span>" : "Shift — ускорение";
     ui.innerHTML = `
       Игрок: ${me.n}<br>
@@ -394,178 +327,50 @@ function draw() {
       Зум: ${camZoom.toFixed(2)}x<br>
       <span style="font-size: 12px">${boostText}</span>
     `;
+  } else if (isDead) {
+    ui.innerHTML = "";
   }
->>>>>>> 34ee1e8 (•Генерация еды на карте (№3))
 
-      <button id="play" type="submit">Играть</button>
-    </form>
-  </div>
+  // МИНИ-КАРТА
+  if (me) {
+    const mapSize = 150;
+    const mapX = W - mapSize - 20;
+    const mapY = H - mapSize - 20;
 
-  <script>
-    const canvas = document.getElementById("arena");
-    const ctx = canvas.getContext("2d");
-    const menu = document.getElementById("menu");
-    const menuButton = document.getElementById("menu-button");
-    const form = document.getElementById("game-form");
-    const playButton = document.getElementById("play");
-    const nickname = document.getElementById("nickname");
-    const serverInput = document.getElementById("server");
+    ctx.save();
+    ctx.translate(mapX, mapY);
 
-    const world = { radius: 430 };
-    const player = { x: 0, y: 0, angle: 0, radius: 18, name: "Игрок", server: "" };
-    const pointer = { x: 0, y: 0, active: false };
+    ctx.beginPath();
+    ctx.arc(mapSize/2, mapSize/2, mapSize/2, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fill();
+    ctx.strokeStyle = "#4af";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-    let started = false;
-    let boosting = false;
-    let previousTime = 0;
+    let scale = (mapSize/2) / world.r;
+    let centerMap = mapSize/2;
 
-    function resize() {
-      canvas.width = canvas.clientWidth;
-      canvas.height = canvas.clientHeight;
-      pointer.active = false;
+    for (const id of curSnapshot.keys()) {
+        const p = curSnapshot.get(id);
+        if (p.d === 1 || !p.sg) continue;
+
+        let px = centerMap + p.sg[0].x * scale;
+        let py = centerMap + p.sg[0].y * scale;
+
+        ctx.beginPath();
+        ctx.arc(px, py, id === myId ? 4 : 2, 0, Math.PI * 2);
+        ctx.fillStyle = id === myId ? "#fff" : "#f74";
+        ctx.fill();
     }
+    ctx.restore();
+  }
 
-    function startGame(event) {
-      event.preventDefault();
+  requestAnimationFrame(draw);
+}
 
-      player.name = nickname.value.trim() || "Игрок";
-      player.server = serverInput.value.trim();
-
-      started = true;
-      menu.hidden = true;
-      menuButton.hidden = false;
-      playButton.textContent = "Продолжить";
-      menuButton.focus();
-    }
-
-    function openMenu() {
-      menu.hidden = false;
-      menuButton.hidden = true;
-      boosting = false;
-      pointer.active = false;
-      playButton.focus();
-    }
-
-    function update(seconds) {
-      if (!menu.hidden || !pointer.active) return;
-
-      const dx = pointer.x - player.x;
-      const dy = pointer.y - player.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance < 2) return;
-
-      player.angle = Math.atan2(dy, dx);
-
-      const speed = boosting ? 360 : 210;
-      const step = Math.min(speed * seconds, distance);
-      player.x += Math.cos(player.angle) * step;
-      player.y += Math.sin(player.angle) * step;
-
-      const limit = world.radius - player.radius;
-      const fromCenter = Math.hypot(player.x, player.y);
-      if (fromCenter > limit) {
-        player.x *= limit / fromCenter;
-        player.y *= limit / fromCenter;
-      }
-    }
-
-    function arenaScale() {
-      return Math.min(canvas.width, canvas.height) / (world.radius * 2 + 56);
-    }
-
-    function draw(time) {
-      const seconds = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
-      previousTime = time;
-      update(seconds);
-
-      ctx.fillStyle = "#0a0a12";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.save();
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      const scale = arenaScale();
-      ctx.scale(scale, scale);
-
-      ctx.beginPath();
-      ctx.arc(0, 0, world.radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#141428";
-      ctx.fill();
-      ctx.strokeStyle = "#355273";
-      ctx.lineWidth = 6;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-      ctx.fillStyle = boosting ? "#8cf" : "#4af";
-      ctx.fill();
-      ctx.strokeStyle = "#cff";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      const noseLength = 26;
-      ctx.beginPath();
-      ctx.moveTo(player.x, player.y);
-      ctx.lineTo(
-        player.x + Math.cos(player.angle) * noseLength,
-        player.y + Math.sin(player.angle) * noseLength
-      );
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.fillStyle = "#eee";
-      ctx.font = "20px system-ui";
-      ctx.textAlign = "center";
-      ctx.fillText(player.name, player.x, player.y - 30);
-
-      ctx.restore();
-      requestAnimationFrame(draw);
-    }
-
-    function aim(event) {
-      const bounds = canvas.getBoundingClientRect();
-      const scale = arenaScale();
-
-      pointer.x = (event.clientX - bounds.left - canvas.width / 2) / scale;
-      pointer.y = (event.clientY - bounds.top - canvas.height / 2) / scale;
-      pointer.active = true;
-    }
-
-    canvas.addEventListener("pointerdown", (event) => {
-      canvas.setPointerCapture(event.pointerId);
-      aim(event);
-    });
-    canvas.addEventListener("pointermove", aim);
-    canvas.addEventListener("pointercancel", () => {
-      pointer.active = false;
-    });
-
-    form.addEventListener("submit", startGame);
-    menuButton.addEventListener("click", openMenu);
-
-    window.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && started && !event.repeat) {
-        if (menu.hidden) openMenu();
-        else form.requestSubmit();
-      }
-
-      if (event.code === "Space" && menu.hidden && event.target !== menuButton) {
-        event.preventDefault();
-        boosting = true;
-      }
-    });
-
-    window.addEventListener("keyup", (event) => {
-      if (event.code === "Space") boosting = false;
-    });
-
-    window.addEventListener("blur", () => {
-      boosting = false;
-      pointer.active = false;
-    });
-
-    window.addEventListener("resize", resize);
-    resize();
-    requestAnimationFrame(draw);
-  </script>
+resize();
+requestAnimationFrame(draw);
+</script>
 </body>
 </html>
